@@ -239,6 +239,11 @@ func claudeDesktop(home string) *Agent {
 		// (desktopKeyApplied)
 		Sync: func() error {
 			var errs []error
+			if desktopWiredAny(ps) {
+				if err := desktopSyncOfficialTools(); err != nil {
+					errs = append(errs, err)
+				}
+			}
 			for _, p := range ps {
 				if desktopWired(p) {
 					if err := desktopSeedImport(p); err != nil {
@@ -819,7 +824,7 @@ func desktopOn(p desktopPaths) error {
 			return err
 		}
 	}
-	return nil
+	return desktopSyncOfficialTools()
 }
 
 // desktopImportOn is Desktop's own "Claude.ai data import" policy
@@ -1169,7 +1174,7 @@ func desktopOff(p desktopPaths) error {
 			os.Remove(f)
 		}
 	}
-	return nil
+	return desktopRestoreOfficialToolsIfUnused()
 }
 
 // desktopOwnGatewayProfile is the profile the user made themselves in

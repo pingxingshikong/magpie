@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -365,6 +366,13 @@ func (a *Agent) appReads() (files []string, reads func() string) {
 	switch a.ID {
 	case "claude-desktop":
 		ps := desktopSetsHere()
+		var archive string
+		if desktopdir.OS == "darwin" {
+			if app := desktopClaudeApp(); app != "" {
+				archive = desktopAsarPath(app)
+				files = append(files, archive)
+			}
+		}
 		for _, p := range ps {
 			files = append(files, p.config, p.config3p, p.meta, p.prof)
 			if f := desktopAppliedGateway(p); f != "" {
@@ -400,6 +408,14 @@ func (a *Agent) appReads() (files []string, reads func() string) {
 			shown, _ := provider.CatalogFor(a.ListsFor())
 			for _, e := range shown {
 				b.WriteString(e.ID + "\n")
+			}
+			// app.asar is roughly 100 MB. Its size and nanosecond mtime
+			// identify the archive for restart detection without hashing
+			// the whole bundle on every Agents refresh.
+			if archive != "" {
+				if st, err := os.Stat(archive); err == nil {
+					fmt.Fprintf(&b, "%s:%d:%d\n", archive, st.Size(), st.ModTime().UnixNano())
+				}
 			}
 			return b.String()
 		}

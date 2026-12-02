@@ -39,6 +39,7 @@ func isolatedFakes(t *testing.T, home string) (desktopPaths, desktopPaths, *bool
 	on, claudeOn, chosen := false, false, false
 	var made []string
 	oldOn, oldSave, oldApp, oldAdd := desktopIsolatedOn, saveDesktopIsolated, desktopClaudeApp, desktopIsoAdd
+	oldSign := desktopCodesign
 	oldCOn, oldCSave, oldChosen := desktopIsolatedClaudeOn, saveDesktopIsolatedClaude, desktopIsolatedClaudeChosen
 	desktopIsolatedOn = func() bool { return on }
 	saveDesktopIsolated = func(v bool) error { on = v; return nil }
@@ -46,7 +47,9 @@ func isolatedFakes(t *testing.T, home string) (desktopPaths, desktopPaths, *bool
 	desktopIsolatedClaudeChosen = func() bool { return chosen }
 	saveDesktopIsolatedClaude = func(v, c bool) error { claudeOn, chosen = v, chosen || c; return nil }
 	claudeApp := filepath.Join(home, "Applications", "Claude.app")
+	testDesktopBundle(t, home)
 	desktopClaudeApp = func() string { return claudeApp }
+	desktopCodesign = func(string) error { return nil }
 	desktopIsoAdd = func(home, app, dir, claudeDir string) (string, error) {
 		if app != claudeApp || dir != iso.dir3p {
 			t.Errorf("app made for %q on %q", app, dir)
@@ -60,6 +63,7 @@ func isolatedFakes(t *testing.T, home string) (desktopPaths, desktopPaths, *bool
 	}
 	t.Cleanup(func() {
 		desktopIsolatedOn, saveDesktopIsolated, desktopClaudeApp, desktopIsoAdd = oldOn, oldSave, oldApp, oldAdd
+		desktopCodesign = oldSign
 		desktopIsolatedClaudeOn, saveDesktopIsolatedClaude, desktopIsolatedClaudeChosen = oldCOn, oldCSave, oldChosen
 	})
 	return usual, iso, &on, &made
